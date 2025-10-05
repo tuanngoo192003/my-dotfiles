@@ -33,10 +33,10 @@ return {
             local capabilities = cmp_nvim_lsp.default_capabilities()
 
             -- Setup Java LSP (jdtls) with the correct path for Windows
-            local jdtls_path = mason_registry.get_package("jdtls"):get_install_path() .. "\\bin\\jdtls.bat"
+            local jdtls_path = mason_registry.get_package("jdtls"):get_install_path() .. "/bin/jdtls"
 
             lspconfig.jdtls.setup({
-                cmd = { jdtls_path, "-data", "C:\\Users\\84393\\workspace\\java" },
+                cmd = { jdtls_path, "-data", "/home/tuanngoo192003/workspace/java" },
                 root_dir = lspconfig.util.root_pattern(".git", "pom.xml", "build.gradle"),
                 capabilities = capabilities,
                 on_attach = function(client, bufnr)
@@ -124,3 +124,4 @@ return {
         "L3MON4D3/LuaSnip",
     },
 }
+
