@@ -12,6 +12,10 @@ return {
 			vim.keymap.set("n", "<leader>fg", builtin.live_grep, {})
 			vim.keymap.set("n", "<leader>fb", builtin.buffers, {})
 			vim.keymap.set("n", "<leader>fh", builtin.help_tags, {})
+            -- find string in nvim workspace
+            vim.keymap.set("n", "<leader>fi", builtin.live_grep, {
+                desc = "Search text in project",
+            })
 		end,
 	},
 	{
@@ -43,3 +47,4 @@ return {
 		end,
 	},
 }
+
