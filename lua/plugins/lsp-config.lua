@@ -33,17 +33,27 @@ return {
             local capabilities = cmp_nvim_lsp.default_capabilities()
 
             -- Setup Java LSP (jdtls) with the correct path for Windows
-            local jdtls_path = mason_registry.get_package("jdtls"):get_install_path() .. "/bin/jdtls"
+            -- local jdtls_path = mason_registry.get_package("jdtls"):get_install_path() .. "/bin/jdtls"
 
-            lspconfig.jdtls.setup({
-                cmd = { jdtls_path, "-data", "/home/tuanngoo192003/workspace/java" },
-                root_dir = lspconfig.util.root_pattern(".git", "pom.xml", "build.gradle"),
-                capabilities = capabilities,
-                on_attach = function(client, bufnr)
-                    vim.api.nvim_buf_set_keymap(bufnr, "n", "<Leader>ca", "<Cmd>lua vim.lsp.buf.code_action()<CR>", { noremap = true, silent = true })
-                    vim.api.nvim_buf_set_keymap(bufnr, "n", "<Leader>ci", "<Cmd>lua vim.lsp.buf.code_action({ context = { only = {\"quickfix\"} } })<CR>", { noremap = true, silent = true })
-                    print("JDTLS server attached to buffer " .. bufnr)
-                end,
+            -- lspconfig.jdtls.setup({
+            --     cmd = { jdtls_path, "-data", "/home/tuanngoo192003/workspace/java" },
+            --     root_dir = lspconfig.util.root_pattern(".git", "pom.xml", "build.gradle"),
+            --     capabilities = capabilities,
+            --     on_attach = function(client, bufnr)
+            --         vim.api.nvim_buf_set_keymap(bufnr, "n", "<Leader>ca", "<Cmd>lua vim.lsp.buf.code_action()<CR>", { noremap = true, silent = true })
+            --         vim.api.nvim_buf_set_keymap(bufnr, "n", "<Leader>ci", "<Cmd>lua vim.lsp.buf.code_action({ context = { only = {\"quickfix\"} } })<CR>", { noremap = true, silent = true })
+            --         print("JDTLS server attached to buffer " .. bufnr)
+            --     end,
+            -- })
+
+            -- TypeScript / JavaScript LSP
+            lspconfig.ts_ls.setup({
+                filetypes = {
+                    "javascript",
+                    "javascriptreact",
+                    "typescript",
+                    "typescriptreact",
+                },
             })
 
             -- Setup Go LSP (gopls)
@@ -78,9 +88,9 @@ return {
     },
 
     -- nvim-jdtls plugin for Java LSP
-    {
-        "mfussenegger/nvim-jdtls",
-    },
+    -- {
+    --     "mfussenegger/nvim-jdtls",
+    -- },
 
     -- nvim-cmp for autocompletion
     {
