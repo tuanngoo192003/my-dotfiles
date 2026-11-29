@@ -1,69 +1,132 @@
 return {
-    -- Mason plugin to manage external LSP servers and tools
+    --------------------------------------------------
+    -- MASON
+    --------------------------------------------------
     {
         "williamboman/mason.nvim",
         config = function()
             require("mason").setup({
                 ui = {
-                    border = "rounded",  -- Optional: To make the Mason UI more visually appealing
+                    border = "rounded",
                 },
             })
         end,
     },
 
-    -- Mason-LSPconfig plugin to easily configure LSPs with Mason
+    --------------------------------------------------
+    -- MASON LSPCONFIG
+    --------------------------------------------------
     {
         "williamboman/mason-lspconfig.nvim",
+        dependencies = {
+            "williamboman/mason.nvim",
+        },
         config = function()
             require("mason-lspconfig").setup({
-                ensure_installed = { "lua_ls", "jdtls", "gopls" },
+                ensure_installed = {
+                    "lua_ls",
+                    "jdtls",
+                    "gopls",
+                },
             })
         end,
     },
 
-    -- Neovim LSP configuration
+    --------------------------------------------------
+    -- LSP CONFIG
+    --------------------------------------------------
     {
         "neovim/nvim-lspconfig",
+        dependencies = {
+            "hrsh7th/cmp-nvim-lsp",
+        },
+
         config = function()
             local lspconfig = require("lspconfig")
-            local mason_registry = require("mason-registry")
-            local cmp_nvim_lsp = require("cmp_nvim_lsp")
+            local configs = require("lspconfig.configs")
+            local util = require("lspconfig.util")
 
-            -- Setup capabilities for completion
-            local capabilities = cmp_nvim_lsp.default_capabilities()
+            local capabilities =
+                require("cmp_nvim_lsp").default_capabilities()
 
-            -- Setup Java LSP (jdtls) with the correct path for Windows
-            -- local jdtls_path = mason_registry.get_package("jdtls"):get_install_path() .. "/bin/jdtls"
+            --------------------------------------------------
+            -- COMMON KEYMAP
+            --------------------------------------------------
+            local function on_attach(client, bufnr)
+                local opts = {
+                    noremap = true,
+                    silent = true,
+                    buffer = bufnr,
+                }
 
-            -- lspconfig.jdtls.setup({
-            --     cmd = { jdtls_path, "-data", "/home/tuanngoo192003/workspace/java" },
-            --     root_dir = lspconfig.util.root_pattern(".git", "pom.xml", "build.gradle"),
-            --     capabilities = capabilities,
-            --     on_attach = function(client, bufnr)
-            --         vim.api.nvim_buf_set_keymap(bufnr, "n", "<Leader>ca", "<Cmd>lua vim.lsp.buf.code_action()<CR>", { noremap = true, silent = true })
-            --         vim.api.nvim_buf_set_keymap(bufnr, "n", "<Leader>ci", "<Cmd>lua vim.lsp.buf.code_action({ context = { only = {\"quickfix\"} } })<CR>", { noremap = true, silent = true })
-            --         print("JDTLS server attached to buffer " .. bufnr)
-            --     end,
-            -- })
+                vim.keymap.set("n", "gd",
+                    vim.lsp.buf.definition, opts)
 
-            -- TypeScript / JavaScript LSP
-            lspconfig.ts_ls.setup({
-                filetypes = {
-                    "javascript",
-                    "javascriptreact",
-                    "typescript",
-                    "typescriptreact",
+                vim.keymap.set("n", "gD",
+                    vim.lsp.buf.declaration, opts)
+
+                vim.keymap.set("n", "gi",
+                    vim.lsp.buf.implementation, opts)
+
+                vim.keymap.set("n", "gr", function ()
+                     vim.lsp.buf.references()
+                end, opts)
+
+                vim.keymap.set("n", "K",
+                    vim.lsp.buf.hover, opts)
+
+                vim.keymap.set("n", "<leader>e",
+                    vim.diagnostic.open_float, opts)
+
+                vim.keymap.set("n", "<leader>ca",
+                    vim.lsp.buf.code_action, opts)
+
+                vim.keymap.set("n", "<leader>rn",
+                    vim.lsp.buf.rename, opts)
+            end
+
+            --------------------------------------------------
+            -- LUA LSP
+            --------------------------------------------------
+            lspconfig.lua_ls.setup({
+                capabilities = capabilities,
+                on_attach = on_attach,
+
+                settings = {
+                    Lua = {
+                        diagnostics = {
+                            globals = { "vim" },
+                        },
+
+                        workspace = {
+                            checkThirdParty = false,
+                        },
+                    },
                 },
             })
 
-            -- Setup Go LSP (gopls)
+            --------------------------------------------------
+            -- GO LSP
+            --------------------------------------------------
             lspconfig.gopls.setup({
                 capabilities = capabilities,
+                on_attach = on_attach,
+
                 cmd = { "gopls" },
-                filetypes = { "go", "gomod", "gowork", "gotmpl" },
-                root_dir = function(fname)
-                    return lspconfig.util.root_pattern("go.work", "go.mod", ".git")(fname) or vim.fn.getcwd()
-                end,
+
+                filetypes = {
+                    "go",
+                    "gomod",
+                    "gowork",
+                    "gotmpl",
+                },
+
+                root_dir = util.root_pattern(
+                    "go.work",
+                    "go.mod",
+                    ".git"
+                ),
+
                 settings = {
                     gopls = {
                         analyses = {
@@ -72,29 +135,86 @@ return {
                         staticcheck = true,
                     },
                 },
-                on_attach = function(client, bufnr)
-                        -- Open floating diagnostic window
-                        vim.api.nvim_buf_set_keymap(bufnr, "n", "<leader>e", "<cmd>lua vim.diagnostic.open_float()<CR>", { noremap = true, silent = true })
+            })
 
-                        -- You can also add go-to-definition, hover, etc. here
-                        vim.api.nvim_buf_set_keymap(bufnr, "n", "gd", "<cmd>lua vim.lsp.buf.definition()<CR>", { noremap = true, silent = true })
-                        vim.api.nvim_buf_set_keymap(bufnr, "n", "K", "<cmd>lua vim.lsp.buf.hover()<CR>", { noremap = true, silent = true })
+            --------------------------------------------------
+            -- TYPESCRIPT 7 NATIVE LSP
+            --------------------------------------------------
+            -- Neovim 0.9.5 does not have vim.lsp.config().
+            -- Register a custom server using legacy lspconfig.
+            --
+            -- TypeScript 7 provides native LSP:
+            -- tsc --lsp --stdio
+            --
+            -- Prefer project-local TypeScript.
+            -- Fall back to globally installed TypeScript.
 
-                        -- Add code actions too if you want (like in your jdtls)
-                        vim.api.nvim_buf_set_keymap(bufnr, "n", "<Leader>ca", "<Cmd>lua vim.lsp.buf.code_action()<CR>", { noremap = true, silent = true })
-                    end,
-             })
+            if not configs.tsc then
+                configs.tsc = {
+                    default_config = {
+                        cmd = {
+                            "bash",
+                            "-c",
+                            [[
+                                if [ -x ./node_modules/.bin/tsc ]; then
+                                    exec ./node_modules/.bin/tsc --lsp --stdio
+                                else
+                                    exec tsc --lsp --stdio
+                                fi
+                            ]],
+                        },
+
+                        filetypes = {
+                            "javascript",
+                            "javascriptreact",
+                            "typescript",
+                            "typescriptreact",
+                        },
+
+                        root_dir = util.root_pattern(
+                            "tsconfig.json",
+                            "jsconfig.json",
+                            "package.json",
+                            "package-lock.json",
+                            "pnpm-lock.yaml",
+                            "yarn.lock",
+                            "bun.lock",
+                            "bun.lockb",
+                            ".git"
+                        ),
+
+                        single_file_support = false,
+                    },
+                }
+            end
+
+            lspconfig.tsc.setup({
+                capabilities = capabilities,
+                on_attach = on_attach,
+            })
         end,
     },
 
-    -- nvim-jdtls plugin for Java LSP
-    -- {
-    --     "mfussenegger/nvim-jdtls",
-    -- },
+    --------------------------------------------------
+    -- JAVA LSP
+    --------------------------------------------------
+    {
+        "mfussenegger/nvim-jdtls",
+        ft = { "java" },
+    },
 
-    -- nvim-cmp for autocompletion
+    --------------------------------------------------
+    -- NVIM CMP
+    --------------------------------------------------
     {
         "hrsh7th/nvim-cmp",
+        dependencies = {
+            "hrsh7th/cmp-nvim-lsp",
+            "hrsh7th/cmp-buffer",
+            "hrsh7th/cmp-path",
+            "L3MON4D3/LuaSnip",
+        },
+
         config = function()
             local cmp = require("cmp")
             local luasnip = require("luasnip")
@@ -105,18 +225,25 @@ return {
                         luasnip.lsp_expand(args.body)
                     end,
                 },
+
                 mapping = {
                     ["<Tab>"] = cmp.mapping.select_next_item(),
                     ["<S-Tab>"] = cmp.mapping.select_prev_item(),
-                    ["<CR>"] = cmp.mapping.confirm({ select = true }),
+
+                    ["<CR>"] = cmp.mapping.confirm({
+                        select = true,
+                    }),
+
                     ["<C-Space>"] = cmp.mapping.complete(),
                 },
+
                 sources = {
                     { name = "nvim_lsp" },
                     { name = "buffer" },
                     { name = "path" },
                     { name = "luasnip" },
                 },
+
                 experimental = {
                     ghost_text = true,
                 },
@@ -124,12 +251,16 @@ return {
         end,
     },
 
-    -- Additional completion sources
+    --------------------------------------------------
+    -- COMPLETION SOURCES
+    --------------------------------------------------
     { "hrsh7th/cmp-nvim-lsp" },
     { "hrsh7th/cmp-buffer" },
     { "hrsh7th/cmp-path" },
 
-    -- Snippet support
+    --------------------------------------------------
+    -- SNIPPETS
+    --------------------------------------------------
     {
         "L3MON4D3/LuaSnip",
     },
